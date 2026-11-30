@@ -143,6 +143,9 @@ The apt repository is `.../vpsgui/apt`, the yum repository `.../vpsgui/rpm`, the
 `.../vpsgui/key.gpg` and the drop-in repo file `.../vpsgui/vpsgui.repo`. Key rotation means
 re-importing the key on clients.
 
+The same `gh-pages` branch also serves the project website at its root; see [[Website]]. Each workflow
+replaces only the files it owns and both publish through one concurrency group.
+
 ## Why not just `apt install vpsgui`?
 
 Packages like `neofetch` install with no setup because they live in the distribution's own archive,
