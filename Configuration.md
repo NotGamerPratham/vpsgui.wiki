@@ -24,6 +24,7 @@ Changing `AGENT_TOKEN` signs out everything that used the old one.
 | `AGENT_ALLOW_SENSITIVE_FILES` | off | Set to `1` to lift the credential deny list. Almost never what you want. |
 | `AGENT_MAX_UPLOAD_MB` | `100` | Largest single file upload, in MiB. nginx also has a body-size limit. |
 | `AGENT_BACKUP_DIR` | `/var/backups/vpsgui` | Where backups are written. Never purged by any uninstall. |
+| `AGENT_USERS_DB` | `users.db` beside the agent | Where dashboard accounts (salted password hashes, mode 0600) are stored. |
 | `AGENT_DEPLOY_ROOTS` | built-in default | Comma-separated directories the deployments feature works within. |
 | `AGENT_IPINFO_TOKEN` | empty | Optional ipinfo.io token for IP geolocation. Held here, never in the frontend bundle. |
 
@@ -50,8 +51,7 @@ AGENT_ENABLE_SHELL=0
 ```
 
 **Rotate the token.** Replace the value of `AGENT_TOKEN` (for example with
-`openssl rand -hex 32`), restart the agent, and paste the new value under
-**Settings → Agent Token**. SDK and CLI profiles that hold the old one must be updated too.
+`openssl rand -hex 32`), restart the agent. SDK and CLI profiles that hold the old one must be updated; the console holds no copy.
 
 ## nginx
 
@@ -81,5 +81,5 @@ root on the same host, which holds the key.
 
 ## Browser side
 
-The console keeps the agent token in `localStorage` under `vpsgui_auth_token`. Dashboard sessions use
-an HttpOnly cookie the page cannot read. See [[Authentication]].
+The console does not keep the agent token; it asks for it once, on the first-run screen. Dashboard sessions
+use an HttpOnly cookie the page cannot read. See [[Authentication]].

@@ -25,14 +25,52 @@ who can reach the agent with it owns the machine.
 
 ## What does not exist
 
-- **No role-based access control.** Every signed-in person and every holder of the token has the same
-  power. There are no roles or per-user permissions.
+- **No fine-grained permissions.** Roles are enforced but coarse, and `devops`, `admin` and `owner` are
+  root-equivalent (see below).
 - **No MFA and no SSO.**
-- **The agent token is shared.** A dashboard account is a sign-in gate for the console; it is not a
-  scoped credential and does not limit what the token can do.
+- **The agent token is shared.** It is the unrestricted credential for the CLI and SDKs and can do
+  everything; it is not tied to a person.
 
 If you need multi-user access control, put it in front of VPSGUI: nginx `auth_basic`, an
 authenticating proxy (oauth2-proxy, Authelia, Cloudflare Access), or a VPN.
+
+## Dashboard accounts
+
+Accounts are real sign-in: scrypt-hashed passwords in a mode `0600` store, an HttpOnly SameSite=Strict
+session cookie, 12-hour in-memory sessions, and the shared failed-sign-in lockout. They decide who may
+open the console, and the account's **role** decides what the agent will do for it. The agent checks it on
+every request:
+
+| Role | May | Root-equivalent |
+|---|---|---|
+| `viewer` | Read monitoring and inventory data: telemetry, processes, service, container, image and package lists, nodes, storage and network information, reverse-proxy rules, detected databases, the catalog, deployments and backup names, jobs, workflows, health, topology. | No |
+| `developer` | Everything `viewer` can, plus list, read and download files, control containers and images, and run deployments. | No |
+| `devops` | Everything `developer` can, plus write, upload, rename and delete files, drive services, the firewall and reverse-proxy rules, take and restore backups, and install packages; and read the firewall, host accounts, SSH keys and audit log. | **Yes** |
+| `admin`, `owner` | Everything, including the shell and the encrypted secret store. | **Yes** |
+
+Writing files or installing packages is enough to take over the host, so `devops`, `admin` and `owner` are
+root-equivalent; `viewer` and `developer` cannot change a file, install anything, run a command or read a
+secret. Anything the table does not name needs `admin` or `owner`, so a new endpoint is closed to the lower
+roles until someone classifies it. The agent token is not a role and can do everything.
+
+`vpsgui create <username> --role <role>` (or `POST /api/v1/auth/accounts`, agent token required) adds one;
+see [[Authentication]].
+
+**The console does not hold the agent token.** After sign-in it uses the session cookie, which a script on
+the page cannot read. The token is typed once, to create the first account, and is not stored.
+
+**A cookie cannot be driven from another page.** A state-changing request on a session cookie must be JSON
+(or raw bytes for uploads), and a browser `Origin` must match the `Host` header's host and port, so another
+web app on a different port of the same host cannot use an operator's cookie. If a proxy hands the agent a
+`Host` header with no port, only the hostname can be compared; the bundled nginx forwards `$http_host`, so
+the port is kept, but a custom proxy that drops it gets the weaker hostname-only check.
+
+## The terminal app
+
+[[VPSGUI Terminal|Terminal-App]] is a separate SSH client and has its own, smaller model: it shows a new
+server's SHA-256 fingerprint for you to trust, refuses a server whose key has changed, never stores a
+password (a private key is remembered by path only), and gives its window only `core:default`
+permissions under a strict content-security policy.
 
 ## Deployment checklist
 
@@ -47,11 +85,12 @@ authenticating proxy (oauth2-proxy, Authelia, Cloudflare Access), or a VPN.
 
 ## The token in the browser
 
-The console stores the agent token in `localStorage` so it survives a reload. Consequences:
+The console does not store the agent token (see above): it is sent once to create the first account. An older
+console's saved copy is deleted on every page load. The session cookie is HttpOnly. Consequences:
 
-- Any cross-site scripting bug in the console could read it. The bundled CSP forbids inline scripts
-  to reduce that risk.
-- It is cleared on sign-out so a shared browser does not hand the next person root.
+- A cross-site scripting bug could still act as the signed-in user while the page is open; the bundled CSP
+  forbids inline scripts to reduce that risk. It cannot read the token or the cookie.
+- Signing out ends the session on the agent, so a shared browser does not hand the next person access.
 - API responses are sent `no-store` and the service worker never caches `/api/*`, so telemetry and file
   contents are not written to disk by the browser.
 

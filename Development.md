@@ -27,7 +27,7 @@ In another, the console. Vite listens on port 3001 and proxies `/api/v1` to the 
 npm run dev
 ```
 
-Open the console and paste the token under **Settings → Agent Token**.
+Open the console and create the first account; it asks for the agent token once.
 
 ## Commands
 
@@ -65,8 +65,8 @@ npm run typecheck && npm run lint && npm test && npm run build
 
 ## Credentials in development
 
-There are two, and they are not interchangeable (see [[Authentication]]): the **agent token**, kept in
-`localStorage` under `vpsgui_auth_token`, and **dashboard accounts**, which use an HttpOnly cookie. The
+There are two, and they are not interchangeable (see [[Authentication]]): the **agent token**, which the console
+asks for once and never stores, and **dashboard accounts**, which use an HttpOnly cookie. The
 sign-in page is real authentication. Do not reintroduce a client-side bypass.
 
 ## Tests worth knowing
@@ -93,6 +93,14 @@ Each has a destructive smoke test (`scripts/smoke-*.sh`) that installs it on a r
 ## The website
 
 `website/` is a separate app with its own dependencies. See [[Website]].
+
+## The terminal app
+
+`apps/terminal` has its own dependencies (Bun) and its own Rust crate. From that folder:
+`bun install`, `bun run tauri dev` for the app, `bun run test` for the interface tests, and
+`cargo test` inside `src-tauri` for the storage and SSH tests (an in-process SSH server). An opt-in test
+runs against a real OpenSSH server: set `VPSGUI_TEST_SSH=host:port:user:/path/to/key` and run
+`cargo test -- --ignored`. See [[Terminal App|Terminal-App]].
 
 ## Contributing
 

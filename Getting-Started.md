@@ -21,14 +21,12 @@ sudo curl -fsSL https://vpsgui.dev/vpsgui.repo -o /etc/yum.repos.d/vpsgui.repo
 sudo dnf install vpsgui -y
 ```
 
-**Anything else with systemd and glibc 2.28+:** download, read, then run the installer.
+**Anything else with systemd and glibc 2.28+:** one line downloads the installer and opens its text interface (arrow keys and Enter)
+(install, upgrade, a specific version, or remove). The script stays on disk as `vpsgui-install.sh`
+so you can read it.
 
 ```bash
-curl -fsSLO https://github.com/NotGamerPratham/vpsgui/releases/latest/download/install.sh
-```
-
-```bash
-less install.sh && sudo sh install.sh
+curl -fsSLo vpsgui-install.sh https://vpsgui.dev/install.sh && sudo sh vpsgui-install.sh
 ```
 
 > The repository one-liners work once the maintainer has published the signed repositories. Until
@@ -52,8 +50,13 @@ sudo grep AGENT_TOKEN /opt/vpsgui/agent/agent.env
 
 ## 3. Open the console
 
-Browse to `http://<your-server>/`. Paste the token under **Settings → Agent Token**. Without it every
-privileged endpoint answers `401`.
+Browse to `http://<your-server>/`. The first page asks you to create the first account and for the agent
+token, once; it is sent with that one request and not kept. From then on the console works on its session cookie. The `vpsgui` command and the SDKs send the token as a
+bearer header, and without a session or the token every privileged endpoint answers `401`.
+
+The token is root-equivalent, so do not type it into a console served over plain HTTP from another
+machine: anyone on the network path can read it. Put TLS in front first (see [[Security Model|Security-Model]]),
+or reach the console through an SSH tunnel (`ssh -L 8080:127.0.0.1:80 you@your-server`) for the first sign-in.
 
 ## 4. Create the dashboard account
 
